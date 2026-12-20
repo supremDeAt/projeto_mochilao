@@ -1,7 +1,7 @@
 /* =====================================================
    Ligação ao gateway de pagamentos
 
-   MODO_PAGAMENTO (wrangler.toml):
+   MODO_PAGAMENTO (wrangler.jsonc):
      "desligado" → recusa pagamentos (até haver credenciais)
      "simulado"  → finge o gateway: o pagamento fica "pago" ~8 s depois.
                    SÓ para testar o site; nunca em produção.
