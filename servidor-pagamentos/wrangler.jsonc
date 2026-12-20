@@ -1,4 +1,4 @@
-// =====================================================
+// ===================================================== (v2)
 // O MOCHILÃO — servidor de pagamentos (Cloudflare Worker)
 // Este ficheiro tem de ser .jsonc: o Wrangler procura primeiro um
 // wrangler.jsonc, e sem ele apanhava o do site (pasta acima).
