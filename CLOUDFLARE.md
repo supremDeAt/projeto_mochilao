@@ -74,7 +74,7 @@ Depois, no Cloudflare: **Workers → omochilao-pagamentos → Settings → Domai
 
 Teste: abrir `https://api.omochilao.ao/saude` → deve mostrar `{"ok":true,"modo":"desligado"}`.
 
-### 5.3 Modos (em `servidor-pagamentos/wrangler.toml`)
+### 5.3 Modos (em `servidor-pagamentos/wrangler.jsonc`)
 | `MODO_PAGAMENTO` | Para quê |
 |---|---|
 | `desligado` | Estado atual: recusa pagamentos até haver credenciais |

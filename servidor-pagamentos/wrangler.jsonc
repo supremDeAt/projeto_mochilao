@@ -1,0 +1,27 @@
+// =====================================================
+// O MOCHILÃO — servidor de pagamentos (Cloudflare Worker)
+// Este ficheiro tem de ser .jsonc: o Wrangler procura primeiro um
+// wrangler.jsonc, e sem ele apanhava o do site (pasta acima).
+//
+// SEGREDOS (nunca escrever aqui): Cloudflare → este Worker →
+// Settings → Variables and Secrets → Add → Type "Secret":
+//   FIREBASE_SERVICE_ACCOUNT  ← JSON da conta de serviço do Firebase
+//   PAY4ALL_API_KEY / PAY4ALL_API_SECRET  ← quando o Pay4All os enviar
+// =====================================================
+{
+  "name": "omochilao-pagamentos",
+  "main": "src/index.js",
+  "compatibility_date": "2024-09-23",
+  // Mantém os segredos e variáveis criados no painel do Cloudflare
+  "keep_vars": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "omochilao",
+    // Sites que podem chamar este servidor (separados por vírgulas)
+    "ALLOWED_ORIGINS": "https://omochilao.ao,https://www.omochilao.ao,https://projeto-mochilao.omochilaoworkersdev.workers.dev,https://supremdeat.github.io",
+    // 100 = paga o total · 30 = só o sinal
+    "PERCENTAGEM_ONLINE": "100",
+    // "desligado" até haver credenciais · "simulado" só para testes · "pay4all" em produção
+    "MODO_PAGAMENTO": "desligado",
+    "PAY4ALL_BASE_URL": ""
+  }
+}
