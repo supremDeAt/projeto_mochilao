@@ -421,3 +421,46 @@
   font-size: 0.72rem;
   white-space: nowrap;
 }
+
+/* ── Mensagens: selecionar e eliminar várias ── */
+.msg-select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.msg-select-bar__count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--clr-brown-deep);
+}
+.msg-select-bar .btn--danger {
+  background: var(--clr-red, #b3261e);
+  border-color: var(--clr-red, #b3261e);
+  color: #fff;
+}
+.msg-select-bar .btn--danger:disabled,
+.msg-select-bar .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#messagesList li.is-selecting {
+  display: flex;
+  align-items: stretch;
+}
+#messagesList .inbox-check {
+  display: flex;
+  align-items: center;
+  padding-left: 1.25rem;
+  border-bottom: 1px solid var(--clr-line);
+  cursor: pointer;
+}
+#messagesList .inbox-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--clr-brown-deep);
+  cursor: pointer;
+}
+#messagesList .inbox-item.is-checked {
+  background: rgba(107, 74, 47, 0.08);
+}

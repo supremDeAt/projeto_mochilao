@@ -5,12 +5,16 @@
    messages/{id}: nome, email, telefone, assunto, mensagem,
                   data | criadoEm, status, lido
    Estados: "Pendente" (por responder) · "Respondido" · "Arquivado"
+
+   Eliminar várias (só Super Admin): botão "Selecionar" → escolher
+   mensagens (ou "Selecionar todas" as visíveis) → "Eliminar".
    ===================================================== */
 
 import {
   doc,
   updateDoc,
   deleteDoc,
+  writeBatch,
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 import {
   esc,
@@ -58,6 +62,76 @@ export function createMessagesView({ db, getPerms, getRole, openModal, closeModa
   let all = [];
   let tab = "Pendente";
   let query = "";
+  let selecting = false;
+  const selected = new Set();
+  const isSuper = () => getRole() === "Super Admin";
+
+  // Barra de seleção (ao lado das pastas)
+  const bar = document.createElement("div");
+  bar.className = "msg-select-bar";
+  tabsEl?.parentElement?.appendChild(bar);
+
+  function renderBar() {
+    if (!isSuper()) {
+      bar.innerHTML = "";
+      return;
+    }
+    if (!selecting) {
+      bar.innerHTML = `<button type="button" class="btn btn--outline btn--sm" data-sel="start"><i class="fa-regular fa-square-check"></i> Selecionar</button>`;
+      return;
+    }
+    const rows = visible();
+    const allOn = rows.length > 0 && rows.every((m) => selected.has(m.id));
+    bar.innerHTML = `
+      <span class="msg-select-bar__count">${selected.size} selecionada${selected.size === 1 ? "" : "s"}</span>
+      <button type="button" class="btn btn--outline btn--sm" data-sel="all" ${rows.length ? "" : "disabled"}>
+        <i class="fa-solid fa-check-double"></i> ${allOn ? "Desmarcar todas" : `Selecionar todas (${rows.length})`}
+      </button>
+      <button type="button" class="btn btn--danger btn--sm" data-sel="delete" ${selected.size ? "" : "disabled"}>
+        <i class="fa-regular fa-trash-can"></i> Eliminar
+      </button>
+      <button type="button" class="btn-link" data-sel="cancel">Cancelar</button>`;
+  }
+
+  async function deleteSelected() {
+    const ids = [...selected];
+    if (!ids.length) return;
+    if (!confirm(`Eliminar ${ids.length} mensage${ids.length === 1 ? "m" : "ns"} para sempre? Esta ação não pode ser desfeita.`)) return;
+    try {
+      for (let i = 0; i < ids.length; i += 400) {
+        const batch = writeBatch(db);
+        ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, "messages", id)));
+        await batch.commit();
+      }
+      toast(`${ids.length} mensage${ids.length === 1 ? "m eliminada" : "ns eliminadas"}.`);
+      selected.clear();
+      selecting = false;
+      renderBar();
+      renderList();
+    } catch (err) {
+      console.error("[mensagens]", err);
+      toast("Não foi possível eliminar (sem permissão?).", "error");
+    }
+  }
+
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sel]");
+    if (!b) return;
+    const a = b.dataset.sel;
+    if (a === "start") selecting = true;
+    if (a === "cancel") {
+      selecting = false;
+      selected.clear();
+    }
+    if (a === "all") {
+      const rows = visible();
+      const allOn = rows.every((m) => selected.has(m.id));
+      rows.forEach((m) => (allOn ? selected.delete(m.id) : selected.add(m.id)));
+    }
+    if (a === "delete") return deleteSelected();
+    renderBar();
+    renderList();
+  });
 
   function visible() {
     const q = searchable(query).trim();
@@ -97,8 +171,15 @@ export function createMessagesView({ db, getPerms, getRole, openModal, closeModa
     listEl.innerHTML = rows
       .map(
         (m) => `
-        <li>
-          <button type="button" class="inbox-item${m.lido ? "" : " is-unread"}" data-id="${esc(m.id)}">
+        <li class="${selecting ? "is-selecting" : ""}">
+          ${
+            selecting
+              ? `<label class="inbox-check" aria-label="Selecionar mensagem de ${esc(m.nome)}">
+                   <input type="checkbox" data-check="${esc(m.id)}" ${selected.has(m.id) ? "checked" : ""} />
+                 </label>`
+              : ""
+          }
+          <button type="button" class="inbox-item${m.lido ? "" : " is-unread"}${selected.has(m.id) ? " is-checked" : ""}" data-id="${esc(m.id)}">
             <span class="inbox-item__avatar" aria-hidden="true">${esc(m.nome.trim().charAt(0).toUpperCase() || "?")}</span>
             <span class="inbox-item__body">
               <span class="inbox-item__top">
@@ -117,6 +198,9 @@ export function createMessagesView({ db, getPerms, getRole, openModal, closeModa
 
   function render(list) {
     all = (list || []).map(normalizeMessage);
+    // Esquece seleções de mensagens que já não existem
+    [...selected].forEach((id) => all.some((m) => m.id === id) || selected.delete(id));
+    renderBar();
     setNavBadge("mensagens", all.filter((m) => !m.lido).length);
     renderTabs();
     renderList();
@@ -127,17 +211,36 @@ export function createMessagesView({ db, getPerms, getRole, openModal, closeModa
     if (!b) return;
     tab = b.dataset.tab;
     renderTabs();
+    renderBar();
     renderList();
   });
 
   searchInput?.addEventListener("input", () => {
     query = searchInput.value;
     renderList();
+    renderBar();
+  });
+
+  listEl?.addEventListener("change", (e) => {
+    const c = e.target.closest("[data-check]");
+    if (!c) return;
+    c.checked ? selected.add(c.dataset.check) : selected.delete(c.dataset.check);
+    renderBar();
+    renderList();
   });
 
   listEl?.addEventListener("click", (e) => {
     const item = e.target.closest(".inbox-item");
-    if (item) openDetail(item.dataset.id);
+    if (!item) return;
+    // Em modo de seleção, clicar na mensagem marca/desmarca
+    if (selecting) {
+      const id = item.dataset.id;
+      selected.has(id) ? selected.delete(id) : selected.add(id);
+      renderBar();
+      renderList();
+      return;
+    }
+    openDetail(item.dataset.id);
   });
 
   async function update(id, data, okMsg) {
